@@ -24,6 +24,7 @@ import UtilityMeters from "./components/meters/meters.vue";
 import Dishes from "./components/recipes/dishes.vue";
 import SynologyNas from "./components/synology/nas.vue";
 import BluetoothSpeaker from "./components/bluetooth/speaker.vue";
+import MatterPlug from "./components/matter/plug.vue";
 
 const app = createApp(App);
 
@@ -50,6 +51,7 @@ app
     .component('recipes', Dishes)
     .component('synology.nas', SynologyNas)
     .component('bluetooth.speaker', BluetoothSpeaker)
+    .component('matter.plug', MatterPlug)
 ;
 
 app.mount('#app')
