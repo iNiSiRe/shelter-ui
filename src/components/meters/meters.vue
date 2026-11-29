@@ -100,7 +100,7 @@
 
   const problemText = (problem) => problem.issue === 'less'
       ? `${NAMES[problem.kind]} ${figure(problem.value)} менше за попередні ${figure(problem.last)}`
-      : `${NAMES[problem.kind]} +${figure(problem.value - problem.last)} за місяць`;
+      : `${NAMES[problem.kind]} +${figure(problem.value - problem.last)} з минулого показника`;
   const sentence = (parts) => {
     const text = parts.join(', ');
     return text.charAt(0).toUpperCase() + text.slice(1);
@@ -213,7 +213,7 @@
               {{ mode === 'on' ? 'Подати у Водоканал і КТЕ' : 'Перевірити' }}
             </button>
             <template v-else>
-              <p class="mb-2 text-[13px] text-[#ffd60a]">{{ jumps }}, це багато. Так і є?</p>
+              <p class="mb-2 text-[13px] text-[#ffd60a]">{{ jumps }}. Це більше, ніж зазвичай за місяць. Так і є?</p>
               <button type="button" class="ctl-btn apply" :disabled="busy" @click="submit(true)">{{ mode === 'on' ? 'Так, подати' : 'Так, перевірити' }}</button>
             </template>
             <p v-if="error" class="mt-2 text-[13px] text-[#ff6961]">{{ error }}</p>
