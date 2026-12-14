@@ -22,6 +22,17 @@
     }
   };
 
+  // Rooms to clean, in the order picked; empty means the whole flat.
+  const picked = ref([]);
+  const pick = (id) => picked.value = picked.value.includes(id) ? picked.value.filter(room => room !== id) : [...picked.value, id];
+  const pickedNames = computed(() => picked.value.map(id => rooms.value.find(room => room.id === id)?.name).join(', '));
+  const cleanPicked = async () => {
+    await call('cleanRooms', {value: picked.value});
+    if (failed.value === null) {
+      picked.value = [];
+    }
+  };
+
   const STATES = {
     starting: 'Починає', idle: 'Чекає', remote: 'Ручне керування', cleaning: 'Прибирає',
     returning: 'Їде на базу', charging: 'Заряджається', charging_problem: 'Не заряджається',
@@ -41,9 +52,11 @@
   const problem = computed(() => p.value.errorText ?? p.value.dockErrorText ?? null);
   const capital = (text) => text ? text[0].toUpperCase() + text.slice(1) : text;
 
-  // The tile's and the stage's button: pause what runs, pick up what is paused, else clean the whole flat.
-  const togglePlay = () => running.value ? call('pause') : call('start');
-  const playLabel = computed(() => running.value ? 'Пауза' : paused.value || p.value.unfinished ? 'Продовжити' : 'Прибрати');
+  // The tile's and the stage's button: pause what runs, clean the rooms picked, pick up what is paused,
+  // else clean the whole flat. The pick is dropped when the sheet closes, so the tile's button never acts on it.
+  const togglePlay = () => running.value ? call('pause') : picked.value.length ? cleanPicked() : call('start');
+  const playLabel = computed(() => running.value ? 'Пауза' : picked.value.length ? 'Прибрати'
+      : paused.value || p.value.unfinished ? 'Продовжити' : 'Прибрати');
 
   // The stage's mood: what colour the robot's eye, the ring and the glow take.
   const mood = computed(() => !online.value ? 'off' : problem.value ? 'error' : running.value ? 'run'
@@ -100,16 +113,6 @@
     return {id: room.id, name: known?.name ?? room.name, icon: known?.icon ?? 'square'};
   }));
 
-  // Rooms to clean, in the order picked; empty means the whole flat.
-  const picked = ref([]);
-  const pick = (id) => picked.value = picked.value.includes(id) ? picked.value.filter(room => room !== id) : [...picked.value, id];
-  const pickedNames = computed(() => picked.value.map(id => rooms.value.find(room => room.id === id)?.name).join(', '));
-  const cleanPicked = async () => {
-    await call('cleanRooms', {value: picked.value});
-    if (failed.value === null) {
-      picked.value = [];
-    }
-  };
 
   // The app's three: vacuum only (the mop lifted), vacuum and mop, mop only (no suction).
   const mode = computed(() => p.value.fanPower === 'off' ? 'mop' : p.value.waterMode === 'off' ? 'vacuum' : 'both');
@@ -184,7 +187,7 @@
 </script>
 
 <template>
-  <Device accent="emerald" :active="online && busy" :alert="online && problem !== null" bare-extended>
+  <Device accent="emerald" :active="online && busy" :alert="online && problem !== null" bare-extended @close="picked = []">
     <template #icon>
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#2c2f37"/><circle cx="32" cy="32" r="28" fill="none" stroke="#8e96a3" stroke-width="3"/><path d="M12 22a24 24 0 0 1 40 0" fill="none" stroke="#c7ced8" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="24" r="8.5" fill="#15161a" stroke="#6b7380" stroke-width="2"/><circle cx="32" cy="24" r="3.2" fill="#30d158"/><rect x="25" y="42" width="5" height="3" rx="1.5" fill="#8e96a3"/><rect x="34" y="42" width="5" height="3" rx="1.5" fill="#8e96a3"/></svg>
     </template>
@@ -323,7 +326,7 @@
             <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4 flex-none"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
             <span class="truncate">Прибрати: {{ pickedNames }}</span>
           </button>
-          <p v-else class="mt-2.5 px-1 text-[12px] text-zinc-500">Виберіть кімнати, щоб прибрати лише їх. Кнопка ▶ прибирає всю квартиру.</p>
+          <p v-else class="mt-2.5 px-1 text-[12px] text-zinc-500">Виберіть кімнати, щоб прибрати лише їх. Без вибору ▶ прибирає всю квартиру.</p>
         </section>
 
         <!-- How to clean -->
