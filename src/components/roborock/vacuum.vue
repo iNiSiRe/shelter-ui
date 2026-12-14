@@ -26,8 +26,18 @@
   const picked = ref([]);
   const pick = (id) => picked.value = picked.value.includes(id) ? picked.value.filter(room => room !== id) : [...picked.value, id];
   const pickedNames = computed(() => picked.value.map(id => rooms.value.find(room => room.id === id)?.name).join(', '));
+  // A clean under way is paused before the rooms, which takes the robot some 10 s: the buttons say so meanwhile.
+  const sending = ref(false);
   const cleanPicked = async () => {
-    await call('cleanRooms', {value: picked.value});
+    if (sending.value) {
+      return;
+    }
+    sending.value = true;
+    try {
+      await call('cleanRooms', {value: picked.value});
+    } finally {
+      sending.value = false;
+    }
     if (failed.value === null) {
       picked.value = [];
     }
@@ -54,9 +64,11 @@
 
   // The tile's and the stage's button: pause what runs, clean the rooms picked, pick up what is paused,
   // else clean the whole flat. The pick is dropped when the sheet closes, so the tile's button never acts on it.
-  const togglePlay = () => running.value ? call('pause') : picked.value.length ? cleanPicked() : call('start');
-  const playLabel = computed(() => running.value ? 'Пауза' : picked.value.length ? 'Прибрати'
+  const togglePlay = () => sending.value ? null : running.value ? call('pause') : picked.value.length ? cleanPicked() : call('start');
+  const playLabel = computed(() => sending.value ? 'Чекаю…' : running.value ? 'Пауза' : picked.value.length ? 'Прибрати'
       : paused.value || p.value.unfinished ? 'Продовжити' : 'Прибрати');
+  // The robot's own state tells the two steps of a switch apart.
+  const sendingText = computed(() => running.value ? 'Зупиняю поточне прибирання…' : `Запускаю: ${pickedNames.value}…`);
 
   // The stage's mood: what colour the robot's eye, the ring and the glow take.
   const mood = computed(() => !online.value ? 'off' : problem.value ? 'error' : running.value ? 'run'
@@ -207,8 +219,9 @@
     </template>
 
     <template #action>
-      <button type="button" class="play-btn" :disabled="!online" @click="togglePlay" :aria-label="playLabel">
-        <svg v-if="running" viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+      <button type="button" class="play-btn" :disabled="!online" @click="togglePlay" :aria-label="playLabel" :aria-busy="sending">
+        <span v-if="sending" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
+        <svg v-else-if="running" viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
         <svg v-else viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
       </button>
     </template>
@@ -277,9 +290,10 @@
             </span>
             <span class="text-[11px] font-medium text-zinc-400">На базу</span>
           </button>
-          <button type="button" class="group flex w-20 flex-col items-center gap-2" :disabled="!online" @click="togglePlay">
-            <span class="play" :class="{'is-running': running}">
-              <svg v-if="running" viewBox="0 0 24 24" fill="currentColor" class="h-7 w-7"><rect x="6" y="5" width="4" height="14" rx="1.4"/><rect x="14" y="5" width="4" height="14" rx="1.4"/></svg>
+          <button type="button" class="group flex w-20 flex-col items-center gap-2" :disabled="!online" @click="togglePlay" :aria-busy="sending">
+            <span class="play" :class="{'is-running': running && !sending}">
+              <span v-if="sending" class="h-7 w-7 animate-spin rounded-full border-[3px] border-current border-t-transparent"></span>
+              <svg v-else-if="running" viewBox="0 0 24 24" fill="currentColor" class="h-7 w-7"><rect x="6" y="5" width="4" height="14" rx="1.4"/><rect x="14" y="5" width="4" height="14" rx="1.4"/></svg>
               <svg v-else viewBox="0 0 24 24" fill="currentColor" class="ml-1 h-7 w-7"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
             </span>
             <span class="text-[11px] font-semibold text-zinc-200">{{ playLabel }}</span>
@@ -322,9 +336,10 @@
               <span class="mt-2 truncate text-[13px] font-semibold">{{ room.name }}</span>
             </button>
           </div>
-          <button v-if="picked.length" type="button" class="cta mt-3" :disabled="!online" @click="cleanPicked">
-            <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4 flex-none"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
-            <span class="truncate">Прибрати: {{ pickedNames }}</span>
+          <button v-if="picked.length" type="button" class="cta mt-3" :disabled="!online" @click="cleanPicked" :aria-busy="sending">
+            <span v-if="sending" class="h-4 w-4 flex-none animate-spin rounded-full border-2 border-current border-t-transparent"></span>
+            <svg v-else viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4 flex-none"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
+            <span class="truncate">{{ sending ? sendingText : `Прибрати: ${pickedNames}` }}</span>
           </button>
           <p v-else class="mt-2.5 px-1 text-[12px] text-zinc-500">Виберіть кімнати, щоб прибрати лише їх. Без вибору ▶ прибирає всю квартиру.</p>
         </section>
