@@ -10,6 +10,21 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="viewport" content="initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,width=device-width,height=device-height,target-densitydpi=device-dpi,user-scalable=yes,viewport-fit=cover" />
     <title>Дім</title>
+    <script>
+      // The light view for a weak screen (the Nexus 7 on the wall): no blur, shadows or animations.
+      // ?lite turns it on and this device remembers it, ?lite=0 turns it off again.
+      (() => {
+        const asked = new URLSearchParams(location.search).get('lite');
+        let lite = asked !== null && asked !== '0';
+        try {
+          if (asked !== null) {
+            lite ? localStorage.setItem('lite', '1') : localStorage.removeItem('lite');
+          }
+          lite = lite || localStorage.getItem('lite') === '1';
+        } catch { /* storage is off: the address alone decides */ }
+        document.documentElement.classList.toggle('lite', lite);
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

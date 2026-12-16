@@ -279,3 +279,49 @@
     color-scheme: dark;
   }
 }
+
+/* ---------- The light view (?lite, set in index.html) ----------
+   For a slow GPU: every surface is opaque, nothing behind it is blurred and nothing moves.
+   Outside the layers, so it wins over them. */
+html.lite *,
+html.lite *::before,
+html.lite *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: none !important;
+}
+html.lite body {
+  background: #0d0d13;
+  text-rendering: auto;
+}
+html.lite .tile,
+html.lite .chip {
+  background: #1d1d25;
+}
+html.lite .tile:active {
+  transform: none;
+}
+html.lite .tile.is-on {
+  background: #ececef;
+  box-shadow: none;
+}
+html.lite .tile.is-alert,
+html.lite .chip-alert {
+  background: rgb(var(--alert));
+  box-shadow: none;
+}
+html.lite .tile-icon svg {
+  filter: none;
+  opacity: 0.55;
+}
+html.lite .tile.is-on .tile-icon svg,
+html.lite .tile.is-alert .tile-icon svg {
+  opacity: 1;
+}
+html.lite .sheet-backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+html.lite .sheet {
+  background: #18181e;
+  box-shadow: none;
+}
